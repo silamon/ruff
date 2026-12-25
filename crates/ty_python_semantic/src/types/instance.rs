@@ -1813,6 +1813,16 @@ pub(super) fn walk_protocol_instance_type<'db, V: super::visitor::TypeVisitor<'d
 }
 
 impl<'db> ProtocolInstanceType<'db> {
+    /// Return the class-object type implied by a protocol with only class-variable members.
+    pub(super) fn class_var_only_meta_type(
+        self,
+        db: &'db dyn Db,
+        env: &ProgramEnvironment<'db>,
+    ) -> Option<Type<'db>> {
+        (self.class_origin(db).is_some() && self.interface(db).has_only_class_vars(db))
+            .then(|| self.to_meta_type(db, env))
+    }
+
     /// Return `true` if this is the standard-library `Hashable` protocol.
     pub(super) fn is_hashable(self, db: &'db dyn Db) -> bool {
         self.class_origin(db)

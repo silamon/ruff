@@ -2719,6 +2719,24 @@ def check_class(event_type: type[Event]) -> None:
         reveal_type(event_type)  # revealed: Never
 ```
 
+The result can also be narrowed to a dataclass class when checking an unknown object:
+
+```py
+from _typeshed import DataclassInstance
+from dataclasses import is_dataclass
+
+def accepts_dataclass_class(cls: type[DataclassInstance]) -> None: ...
+
+def check_unknown(value: object) -> None:
+    if is_dataclass(value) and isinstance(value, type):
+        reveal_type(value)  # revealed: type[DataclassInstance]
+        accepts_dataclass_class(value)
+
+    if isinstance(value, type) and is_dataclass(value):
+        reveal_type(value)  # revealed: type[DataclassInstance]
+        accepts_dataclass_class(value)
+```
+
 ## `dataclasses.KW_ONLY`
 
 If an attribute is annotated with `dataclasses.KW_ONLY`, it is not added to the synthesized

@@ -3266,22 +3266,30 @@ impl<'db> InnerIntersectionBuilder<'db> {
                     new_positive = narrowed;
                 }
             }
+            Type::ProtocolInstance(protocol)
+                if let Some(narrowed) = protocol.class_var_only_meta_type(db, env)
+                    && self.remove_positive(db, KnownClass::Type.to_instance(db, env)) =>
+            {
+                new_positive = narrowed;
+            }
             Type::NominalInstance(instance) if instance.has_known_class(db, KnownClass::Type) => {
-                if let Some((index, narrowed)) =
+               let narrowed_positive = 
                     self.positive
                         .iter()
                         .enumerate()
-                        .find_map(|(index, positive)| match positive.resolve_type_alias(db) {
-                            Type::TypeForm(typeform) => SubclassOfType::try_from_instance(
-                                db,
-                                env,
-                                typeform.type_argument(db).resolve_type_alias(db),
-                            )
-                            .ok()
-                            .map(|narrowed| (index, narrowed)),
-                            _ => None,
-                        })
-                {
+                        .find_map(|(index, positive)| {
+                    let narrowed = match positive.resolve_type_alias(db) {
+                        Type::TypeForm(typeform) => {
+                            let arg = typeform.type_argument(db).resolve_type_alias(db);
+                            SubclassOfType::try_from_instance(db, env, arg).ok()
+                        }
+                        Type::ProtocolInstance(protocol) => protocol.class_var_only_meta_type(db, env),
+                        _ => None,
+                    };
+                    narrowed.map(|narrowed| (index, narrowed))
+                });
+
+                if let Some((index, narrowed)) = narrowed_positive {
                     self.positive.swap_remove_index(index);
                     new_positive = narrowed;
                 }

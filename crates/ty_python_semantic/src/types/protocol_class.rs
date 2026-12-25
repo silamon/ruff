@@ -521,6 +521,10 @@ impl<'db> ProtocolInterfaceView<'db> {
         self.members(db).all(|member| member.is_method())
     }
 
+    pub(super) fn has_only_class_vars(self, db: &'db dyn Db) -> bool {
+        self.members(db).all(|member| member.data.is_class_var())
+    }
+
     /// Returns whether structural comparison can avoid recursive member expansion.
     pub(super) fn has_only_finite_members(self, db: &'db dyn Db) -> bool {
         let env = ProgramEnvironment::from_program(self.interface.program(db));
